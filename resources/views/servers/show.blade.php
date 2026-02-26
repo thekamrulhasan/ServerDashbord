@@ -572,13 +572,53 @@
                     </div>
                 </div>
 
-                <!-- CPU Summary (top output) -->
+                <!-- MODERN CPU SUMMARY -->
                 <div class="card shadow-sm border-0 mb-3" id="sshTopCard" style="{{ $server->ssh_user ? '' : 'display:none;' }}">
-                    <div class="card-header bg-white border-bottom-0 py-2">
-                        <h6 class="font-weight-bold mb-0"><i class="fas fa-terminal text-secondary mr-2"></i>CPU Summary (top -bn1)</h6>
+                    <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-2">
+                        <h6 class="font-weight-bold mb-0"><i class="fas fa-microchip text-primary mr-2"></i>CPU Detailed Breakdown</h6>
+                        <button class="btn btn-xs btn-outline-secondary" onclick="$('#topOutputRaw').toggle()">Toggle Raw Output</button>
                     </div>
-                    <div class="card-body py-2">
-                        <pre class="mb-0 bg-dark text-light p-3 rounded" id="topOutput" style="font-size:0.78rem; overflow-x:auto;">No data yet. Click "Fetch Live Data" to begin.</pre>
+                    <div class="card-body py-3">
+                        <div class="row align-items-center mb-3">
+                            <div class="col-md-3 text-center border-right">
+                                <h1 class="font-weight-bold text-primary mb-0" id="cpuMainPct">--%</h1>
+                                <small class="text-muted text-uppercase font-weight-bold">Total Load</small>
+                            </div>
+                            <div class="col-md-9">
+                                <div class="row">
+                                    <div class="col-sm-4 mb-2">
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <small class="font-weight-bold">User Space</small>
+                                            <small id="cpuUsVal">--%</small>
+                                        </div>
+                                        <div class="progress" style="height: 6px;">
+                                            <div id="cpuUsBar" class="progress-bar bg-info" style="width: 0%"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-4 mb-2">
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <small class="font-weight-bold">System</small>
+                                            <small id="cpuSyVal">--%</small>
+                                        </div>
+                                        <div class="progress" style="height: 6px;">
+                                            <div id="cpuSyBar" class="progress-bar bg-primary" style="width: 0%"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-4 mb-2">
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <small class="font-weight-bold">I/O Wait</small>
+                                            <small id="cpuWaVal">--%</small>
+                                        </div>
+                                        <div class="progress" style="height: 6px;">
+                                            <div id="cpuWaBar" class="progress-bar bg-warning" style="width: 0%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="topOutputRaw" style="display:none;">
+                            <pre class="mb-0 bg-dark text-light p-3 rounded" id="topOutput" style="font-size:0.75rem; overflow-x:auto;"></pre>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -623,34 +663,33 @@
                 </div>
             </div>
 
-            <!-- LOGS TAB -->
+            <!-- LIVE SYSTEM LOGS TAB -->
             <div class="tab-pane fade" id="logs" role="tabpanel" aria-labelledby="logs-tab">
-                <div class="card shadow-sm border-0 mb-4">
-                    <div class="card-header bg-white border-bottom-0 pb-0 pt-4 d-flex justify-content-between align-items-center">
-                        <h4 class="font-weight-bold"><i class="fas fa-terminal text-primary mr-2"></i>System & Error Logs</h4>
-                        <a href="{{ route('logs.index', ['server_id' => $server->id]) }}" class="btn btn-sm btn-outline-primary">Open Log Viewer</a>
+                <div class="card shadow-sm border-0 mb-4 h-100">
+                    <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3">
+                        <h4 class="font-weight-bold mb-0"><i class="fas fa-terminal text-dark mr-2"></i>Live System logs</h4>
+                        <div class="d-flex align-items-center">
+                            <span id="logStatus" class="badge badge-success mr-3"><i class="fas fa-sync-alt fa-spin mr-1"></i> Streaming Tail</span>
+                            <button class="btn btn-sm btn-outline-primary" onclick="fetchLiveLogs()">
+                                <i class="fas fa-sync-alt mr-1"></i> Refresh Logs
+                            </button>
+                        </div>
                     </div>
-                    <div class="card-body">
-                        @forelse($recentLogs as $log)
-                        <div class="p-3 border rounded mb-3 bg-light">
-                            <div class="d-flex justify-content-between mb-2">
-                                <div>
-                                    <span class="badge badge-{{ $log->level == 'error' || $log->level == 'critical' || $log->level == 'emergency' ? 'danger' : 'warning' }} px-2 mr-2">{{ strtoupper($log->level) }}</span>
-                                    <strong class="text-dark">{{ $log->source }}</strong>
-                                </div>
-                                <small class="text-muted font-weight-bold">{{ $log->logged_at->format('M j, Y H:i:s') }}</small>
+                    <div class="card-body bg-dark p-0">
+                        <div class="terminal-window border-0 rounded-0">
+                            <div class="terminal-header">
+                                <div class="terminal-dot dot-red"></div>
+                                <div class="terminal-dot dot-yellow"></div>
+                                <div class="terminal-dot dot-green"></div>
+                                <small class="text-white-50 ml-2">sysadmin@devops: tail -f /var/log/syslog</small>
                             </div>
-                            <div class="pl-2" style="border-left: 3px solid #dee2e6;">
-                                <code class="text-dark" style="font-size: 0.85rem;">{{ $log->message }}</code>
+                            <div class="terminal-body" id="logTerminal">
+                                <div class="text-muted"><i class="fas fa-spinner fa-spin mr-2"></i> Initializing log stream...</div>
                             </div>
                         </div>
-                        @empty
-                        <div class="text-center py-5 text-muted">
-                            <i class="fas fa-shield-alt fa-3x mb-3 text-success opacity-50"></i>
-                            <h5 class="font-weight-bold">System Healthy</h5>
-                            <p class="mb-0">No recent error or warning logs found on this server.</p>
-                        </div>
-                        @endforelse
+                    </div>
+                    <div class="card-footer bg-white text-muted small py-2 font-italic text-center">
+                        Streaming real-time entries from /var/log/syslog via SSH
                     </div>
                 </div>
             </div>
@@ -802,6 +841,47 @@
         background-color: #dc2626;
         color: white !important;
     }
+
+    /* Terminal Styling */
+    .terminal-window {
+        background: #1e1e1e;
+        color: #d4d4d4;
+        font-family: 'Fira Code', 'Courier New', monospace;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid #333;
+    }
+    .terminal-header {
+        background: #323233;
+        padding: 8px 15px;
+        display: flex;
+        align-items: center;
+        border-bottom: 1px solid #444;
+    }
+    .terminal-dot { width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; }
+    .dot-red { background: #ff5f56; }
+    .dot-yellow { background: #ffbd2e; }
+    .dot-green { background: #27c93f; }
+    .terminal-body {
+        padding: 15px;
+        height: 400px;
+        overflow-y: auto;
+        font-size: 0.85rem;
+    }
+    .log-item { margin-bottom: 4px; display: flex; border-bottom: 1px solid #2d2d2d; padding-bottom: 2px; }
+    .log-time { color: #888; min-width: 140px; font-size: 0.75rem; }
+    .log-level { min-width: 60px; font-weight: bold; }
+    .level-info { color: #4fc1ff; }
+    .level-warning { color: #cca700; }
+    .level-error { color: #f48771; }
+
+    /* Disk Cards */
+    .disk-card {
+        transition: transform 0.2s;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    .disk-card:hover { transform: translateY(-5px); }
 </style>
 @endsection
 
@@ -1074,25 +1154,35 @@
                     $('#whoOutput').text('No active sessions');
                 }
 
-                // --- Disk Usage ---
+                // --- Disk Usage (Modern Card UI) ---
                 if (d.disk && d.disk.length > 0) {
                     let diskHtml = '';
                     d.disk.forEach(function(dk) {
                         let pctNum = parseInt(dk.use_pct) || 0;
                         let barColor = pctNum < 60 ? 'bg-success' : (pctNum < 85 ? 'bg-warning' : 'bg-danger');
-                        diskHtml += '<tr>' +
-                            '<td><code>' + escHtml(dk.filesystem) + '</code></td>' +
-                            '<td>' + escHtml(dk.type) + '</td>' +
-                            '<td>' + escHtml(dk.size) + '</td>' +
-                            '<td>' + escHtml(dk.used) + '</td>' +
-                            '<td>' + escHtml(dk.avail) + '</td>' +
-                            '<td><div class="progress progress-sm" style="height:8px;min-width:80px;">' +
-                            '<div class="progress-bar ' + barColor + '" style="width:' + pctNum + '%;"></div></div>' +
-                            '<small class="text-muted">' + dk.use_pct + '</small></td>' +
-                            '<td><code>' + escHtml(dk.mount) + '</code></td>' +
-                            '</tr>';
+                        diskHtml += `
+                            <div class="col-md-4 mb-3">
+                                <div class="card disk-card shadow-sm border-0 h-100">
+                                    <div class="card-body p-3">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <h6 class="font-weight-bold text-dark mb-0 truncate" title="${dk.mount}">${dk.mount}</h6>
+                                            <span class="badge ${barColor} text-white">${dk.use_pct}</span>
+                                        </div>
+                                        <div class="progress mb-2" style="height: 6px;">
+                                            <div class="progress-bar ${barColor}" style="width: ${pctNum}%"></div>
+                                        </div>
+                                        <div class="d-flex justify-content-between small text-muted">
+                                            <span>${dk.used} / ${dk.size}</span>
+                                            <span>${dk.avail} available</span>
+                                        </div>
+                                        <div class="mt-2 pt-2 border-top small font-italic text-muted truncate">
+                                            ${dk.filesystem} (${dk.type})
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>`;
                     });
-                    $('#diskTableBody').html(diskHtml);
+                    $('#diskGrid').html(diskHtml);
                 }
 
                 // --- Processes ---
@@ -1147,9 +1237,25 @@
                     }
                 }
 
-                // --- CPU Summary ---
+                // --- CPU Summary & Detailed Breakdown ---
                 if (d.cpu_summary) {
                     $('#topOutput').text(d.cpu_summary);
+                }
+                
+                if (d.cpu_detailed) {
+                    let cpu = d.cpu_detailed;
+                    let totalUse = (100 - cpu.id).toFixed(1);
+                    $('#cpuMainPct, #cpuDetailedPct').text(totalUse + '%');
+                    
+                    // Update Breakdown
+                    $('#cpuUsVal').text(cpu.us + '%');
+                    $('#cpuUsBar').css('width', cpu.us + '%');
+                    
+                    $('#cpuSyVal').text(cpu.sy + '%');
+                    $('#cpuSyBar').css('width', cpu.sy + '%');
+                    
+                    $('#cpuWaVal').text(cpu.wa + '%');
+                    $('#cpuWaBar').css('width', cpu.wa + '%');
                 }
             },
             error: function(xhr) {
@@ -1168,6 +1274,48 @@
         if (!str) return '';
         return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
+
+    // ====== SYSTEM LOGS STREAMING ======
+    function fetchLiveLogs() {
+        $('#logStatus').html('<i class="fas fa-spinner fa-spin mr-1"></i> Refreshing...');
+        
+        $.ajax({
+            url: `/servers/${serverId}/system-logs`,
+            type: 'GET',
+            success: function(resp) {
+                if (resp.success && resp.logs) {
+                    let logHtml = '';
+                    resp.logs.forEach(function(log) {
+                        logHtml += `
+                            <div class="log-item">
+                                <span class="log-time">[${log.time}]</span>
+                                <span class="log-level level-${log.level}">${log.level}</span>
+                                <span class="log-msg">${escHtml(log.message)}</span>
+                            </div>`;
+                    });
+                    $('#logTerminal').html(logHtml || '<div class="text-muted p-3">No logs found.</div>');
+                    
+                    // Auto-scroll to bottom
+                    let term = $('#logTerminal');
+                    term.scrollTop(term[0].scrollHeight);
+                } else {
+                    $('#logTerminal').html(`<div class="text-danger p-3">Failed to load logs: ${resp.error || 'Unknown error'}</div>`);
+                }
+                $('#logStatus').html('<i class="fas fa-sync-alt fa-spin mr-1"></i> Streaming Tail');
+            },
+            error: function() {
+                $('#logTerminal').html('<div class="text-danger p-3">Network error while fetching logs.</div>');
+                $('#logStatus').html('<i class="fas fa-exclamation-triangle mr-1"></i> Stream Error');
+            }
+        });
+    }
+
+    // Initialize logs when tab is shown
+    $('a[data-toggle="pill"]').on('shown.bs.tab', function (e) {
+        if (e.target.id === 'logs-tab') {
+            fetchLiveLogs();
+        }
+    });
 
     // Auto-refresh toggle
     $('#autoRefreshToggle').on('change', function() {
