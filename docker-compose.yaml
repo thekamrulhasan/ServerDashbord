@@ -1,0 +1,24 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: devops-dashboard-app
+    working_dir: /var/www/html
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+      - .env.docker
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: host.docker.internal
+      DB_PORT: "3306"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./:/var/www/html
+    command: >
+      sh -lc "if [ ! -d vendor ]; then composer install --no-interaction --prefer-dist; fi
+      && php artisan optimize:clear
+      && php artisan serve --host=0.0.0.0 --port=8000 --no-reload"
