@@ -20,5 +20,8 @@ services:
       - ./:/var/www/html
     command: >
       sh -lc "if [ ! -d vendor ]; then composer install --no-interaction --prefer-dist; fi
-      && php artisan optimize:clear
+      && php artisan optimize:clear &&
+      php artisan cache:table || true &&
+      php artisan migrate --force
       && php artisan serve --host=0.0.0.0 --port=8000 --no-reload"
+
